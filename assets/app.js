@@ -292,3 +292,73 @@
     if (ev.key === 'Escape' && !panel.hidden) closePanel();
   });
 })();
+
+/* ---------- theme, clock, weather ---------- */
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  function setTheme(t, store) {
+    root.setAttribute('data-theme', t);
+    if (btn) btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+    if (store) { try { localStorage.setItem('aa-theme', t); } catch (e) {} }
+  }
+  if (btn) {
+    btn.setAttribute('aria-pressed', root.getAttribute('data-theme') === 'dark' ? 'true' : 'false');
+    btn.addEventListener('click', function () {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+    });
+  }
+
+  var dEl = document.getElementById('stripDate');
+  var cEl = document.getElementById('stripClock');
+  var df = null, tf = null;
+  try {
+    df = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    tf = new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {}
+  function tick() {
+    var n = new Date();
+    if (dEl && df) dEl.textContent = df.format(n);
+    if (cEl && tf) cEl.textContent = tf.format(n);
+  }
+  if (dEl || cEl) { tick(); window.setInterval(tick, 15000); }
+
+  var wx = document.getElementById('stripWx');
+  var wxT = document.getElementById('stripWxText');
+  var wxI = document.getElementById('stripWxIcon');
+  if (!wx || !wxT || !wxI || !window.fetch) return;
+
+  var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" stroke-linecap="round"/></svg>';
+  var MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CLOUD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 18h10a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-1.3A3.6 3.6 0 0 0 7 18Z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var RAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 15h10a3.4 3.4 0 0 0 .3-6.8 5 5 0 0 0-9.6-1.2A3.5 3.5 0 0 0 7 15Z" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 18.5l-.8 2M13 18.5l-.8 2M17 18.5l-.8 2" stroke-linecap="round"/></svg>';
+
+  function describe(code) {
+    var night = root.getAttribute('data-theme') === 'dark';
+    if (code === 0) return { t: night ? 'صافي' : 'مشمس', i: night ? MOON : SUN };
+    if (code <= 2) return { t: 'غائم جزئيًا', i: CLOUD };
+    if (code === 3) return { t: 'غائم', i: CLOUD };
+    if (code === 45 || code === 48) return { t: 'شبورة', i: CLOUD };
+    if (code >= 51 && code <= 57) return { t: 'رشّة خفيفة', i: RAIN };
+    if (code >= 61 && code <= 67) return { t: 'مطر', i: RAIN };
+    if (code >= 71 && code <= 77) return { t: 'ثلج', i: RAIN };
+    if (code >= 80 && code <= 82) return { t: 'زخات مطر', i: RAIN };
+    if (code >= 95) return { t: 'رعد ومطر', i: RAIN };
+    return { t: 'الجو', i: CLOUD };
+  }
+
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 4500);
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=31.44&longitude=31.67&current=temperature_2m,weather_code&timezone=Africa%2FCairo';
+  window.fetch(url, ctrl ? { signal: ctrl.signal } : {}).then(function (r) {
+    return r.ok ? r.json() : null;
+  }).then(function (data) {
+    window.clearTimeout(timer);
+    var cur = data && data.current;
+    if (!cur || typeof cur.temperature_2m !== 'number') return;
+    var d = describe(cur.weather_code);
+    wxI.innerHTML = d.i;
+    wxT.textContent = 'دمياط الجديدة ' + Math.round(cur.temperature_2m) + '° · ' + d.t;
+    wx.hidden = false;
+  }).catch(function () { window.clearTimeout(timer); });
+})();
