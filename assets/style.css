@@ -378,6 +378,7 @@ body.lb-open{overflow:hidden}
 .asst-launch{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(12,21,18,.12);background:#0C1512;color:#F7F6F2;font:inherit;font-size:14px;cursor:pointer;box-shadow:0 12px 28px -16px rgba(12,21,18,.7);transition:transform .18s var(--ease)}
 .asst-launch:hover{transform:translateY(-1px)}
 .asst-launch svg{width:18px;height:18px}
+.asst-panel[hidden]{display:none}
 .asst-panel{position:absolute;inset-inline-start:0;bottom:56px;width:min(340px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 70px -30px rgba(12,21,18,.55);display:flex;flex-direction:column;overflow:hidden}
 .asst-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line-soft);background:#FBFAF7}
 .asst-ttl{font-weight:600;font-size:14px}
